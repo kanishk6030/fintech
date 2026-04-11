@@ -1,5 +1,6 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
 const {
 	register,
 	login,
@@ -28,7 +29,7 @@ const loginLimiter = rateLimit({
 	legacyHeaders: false,
 	keyGenerator: (req) => {
 		const email = (req.body && req.body.email) || 'unknown';
-		return `${req.ip}-${email}`;
+		return `${ipKeyGenerato(req)}-${email}`;
 	},
 	message: {
 		success: false,
@@ -45,7 +46,7 @@ const forgotPasswordLimiter = rateLimit({
 	legacyHeaders: false,
 	keyGenerator: (req) => {
 		const email = (req.body && req.body.email) || 'unknown';
-		return `${req.ip}-${email}`;
+		return `${ipKeyGenerator(req)}-${email}`;
 	},
 	message: {
 		success: false,
