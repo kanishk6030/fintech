@@ -12,6 +12,8 @@ const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
 
+app.set('trust proxy', 1);
+
 const apiWindowMs = Number(process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000);
 const apiMaxRequests = Number(process.env.RATE_LIMIT_MAX_REQUESTS || 100);
 const authWindowMs = Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000);
