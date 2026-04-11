@@ -29,7 +29,7 @@ const loginLimiter = rateLimit({
 	legacyHeaders: false,
 	keyGenerator: (req) => {
 		const email = (req.body && req.body.email) || 'unknown';
-		return `${ipKeyGenerato(req)}-${email}`;
+		return `${ipKeyGenerator(req)}-${email}`;
 	},
 	message: {
 		success: false,
