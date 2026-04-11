@@ -2,6 +2,30 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const { ROLES } = require('../utils/constants');
 
+const refreshTokenSchema = new mongoose.Schema(
+  {
+    tokenHash: {
+      type: String,
+      required: true,
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now,
+    },
+    expiresAt: {
+      type: Date,
+      required: true,
+    },
+    ip: {
+      type: String,
+    },
+    userAgent: {
+      type: String,
+    },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -28,11 +52,28 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: Object.values(ROLES),
-      default: ROLES.VIEWER,
+      default: ROLES.USER,
     },
     isActive: {
       type: Boolean,
       default: true,
+    },
+    refreshTokens: [refreshTokenSchema],
+    passwordResetToken: {
+      type: String,
+    },
+    passwordResetExpires: {
+      type: Date,
+    },
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    emailVerificationToken: {
+      type: String,
+    },
+    emailVerificationExpires: {
+      type: Date,
     },
   },
   {
@@ -40,14 +81,13 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-userSchema.pre('save', async function encryptPassword(next) {
+userSchema.pre('save', async function encryptPassword() {
   if (!this.isModified('password')) {
-    return next();
+    return;
   }
 
   const saltRounds = 10;
   this.password = await bcrypt.hash(this.password, saltRounds);
-  return next();
 });
 
 userSchema.methods.comparePassword = function comparePassword(candidatePassword) {

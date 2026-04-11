@@ -19,8 +19,8 @@ const router = express.Router();
 
 router.use(protect);
 
-router.get('/', authorize(ROLES.VIEWER, ROLES.ANALYST, ROLES.ADMIN), validateRecordListQuery, listRecords);
-router.get('/:id', authorize(ROLES.VIEWER, ROLES.ANALYST, ROLES.ADMIN), validateObjectIdParam('id'), getRecordById);
+router.get('/', authorize(ROLES.USER, ROLES.ADMIN), validateRecordListQuery, listRecords);
+router.get('/:id', authorize(ROLES.USER, ROLES.ADMIN), validateObjectIdParam('id'), getRecordById);
 router.post('/', authorize(ROLES.ADMIN), validateFinancialRecordPayload, createRecord);
 router.patch('/:id', authorize(ROLES.ADMIN), validateObjectIdParam('id'), validateFinancialRecordUpdatePayload, updateRecord);
 router.delete('/:id', authorize(ROLES.ADMIN), validateObjectIdParam('id'), deleteRecord);

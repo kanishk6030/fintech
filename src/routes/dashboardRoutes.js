@@ -5,7 +5,7 @@ const { ROLES } = require('../utils/constants');
 
 const router = express.Router();
 
-router.use(protect, authorize(ROLES.ANALYST, ROLES.ADMIN));
+router.use(protect, authorize(ROLES.USER, ROLES.ADMIN));
 
 router.get('/summary', getSummary);
 router.get('/trends/monthly', getMonthlyTrends);

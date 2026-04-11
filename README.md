@@ -111,7 +111,14 @@ Required core values:
 - `PORT` (default `5000`)
 - `MONGO_URI`
 - `JWT_SECRET`
-- `JWT_EXPIRES_IN` (default `1d`)
+- `JWT_EXPIRES_IN` (default `15m`)
+
+Refresh token and auth flows:
+
+- `REFRESH_TOKEN_TTL_DAYS` (default `7`)
+- `PASSWORD_RESET_TOKEN_TTL_MINUTES` (default `60`)
+- `EMAIL_VERIFICATION_TOKEN_TTL_HOURS` (default `24`)
+- `REQUIRE_EMAIL_VERIFICATION` (`true` or `false`, default `false`)
 
 Rate limiting values:
 
@@ -119,6 +126,10 @@ Rate limiting values:
 - `RATE_LIMIT_MAX_REQUESTS` (default `100`)
 - `AUTH_RATE_LIMIT_WINDOW_MS` (default `900000`)
 - `AUTH_RATE_LIMIT_MAX_REQUESTS` (default `20`)
+- `LOGIN_RATE_LIMIT_WINDOW_MS` (default `900000`)
+- `LOGIN_RATE_LIMIT_MAX_REQUESTS` (default `10`)
+- `FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS` (default `3600000`)
+- `FORGOT_PASSWORD_RATE_LIMIT_MAX_REQUESTS` (default `5`)
 
 ## Persistence Approach
 
@@ -142,20 +153,26 @@ Clarification:
 
 ## Authentication and Authorization
 
-- Auth type: Bearer token (JWT)
-- Send token as:
+- Auth type: short-lived access token (JWT) + long-lived refresh token
+- Access token is returned in the JSON response and should be sent as:
 
 ```http
-Authorization: Bearer <token>
+Authorization: Bearer <access_token>
 ```
+
+- Refresh token is a random secret stored only in an HTTP-only cookie (`refreshToken`) scoped to `/api/auth` and used with:
+  - `POST /api/auth/refresh` to rotate the refresh token and issue a new access token
+  - `POST /api/auth/logout` to invalidate the current refresh token
+  - `POST /api/auth/logout-all` (requires an access token) to invalidate all refresh tokens for the user
 
 Role behavior:
 
-- `viewer`: read records only
-- `analyst`: read records + dashboard analytics
+- `user`: read records and dashboard analytics
 - `admin`: full access (users + records write operations)
 
 Inactive users cannot access protected routes even with valid tokens.
+
+If `REQUIRE_EMAIL_VERIFICATION=true`, users must verify their email before they can log in.
 
 ## API Explanation
 
@@ -170,6 +187,19 @@ Base path: `/api`
 - `POST /auth/register`
 - `POST /auth/login`
 - `GET /auth/me` (protected)
+- `POST /auth/refresh`
+- `POST /auth/logout`
+- `POST /auth/logout-all` (protected)
+- `POST /auth/forgot-password`
+- `POST /auth/reset-password`
+- `GET /auth/verify-email`
+
+Auth security details:
+
+- Login attempts are rate-limited per IP+email using `LOGIN_RATE_LIMIT_*`.
+- Forgot-password requests are rate-limited per IP+email using `FORGOT_PASSWORD_RATE_LIMIT_*`.
+- Refresh tokens are rotated on every successful `POST /auth/refresh` call and stored as hashed values in the database.
+- Password reset and email verification links are generated with single-use, time-limited tokens and are logged to the server console by default. You can wire these into a real email service in production.
 
 ### Users (admin only)
 
@@ -178,8 +208,8 @@ Base path: `/api`
 
 ### Financial Records
 
-- `GET /records` (viewer/analyst/admin)
-- `GET /records/:id` (viewer/analyst/admin)
+- `GET /records` (user/admin)
+- `GET /records/:id` (user/admin)
 - `POST /records` (admin)
 - `PATCH /records/:id` (admin)
 - `DELETE /records/:id` (admin, soft delete)
@@ -194,7 +224,7 @@ Records query params:
 - `page=<number>`
 - `limit=<number>`
 
-### Dashboard (analyst/admin)
+### Dashboard (user/admin)
 
 - `GET /dashboard/summary`
 - `GET /dashboard/trends/monthly`
@@ -236,7 +266,7 @@ Common status codes:
 
 - MongoDB is available and reachable at startup.
 - A single JWT secret is used for signing and verification.
-- Roles are static and limited to viewer/analyst/admin.
+- Roles are static and limited to user/admin.
 - Financial amounts are non-negative values.
 - Deleted records should be hidden, not physically removed.
 

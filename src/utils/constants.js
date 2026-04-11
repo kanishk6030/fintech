@@ -1,6 +1,5 @@
 const ROLES = {
-  VIEWER: 'viewer',
-  ANALYST: 'analyst',
+  USER: 'user',
   ADMIN: 'admin',
 };
 

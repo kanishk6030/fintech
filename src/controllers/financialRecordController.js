@@ -33,6 +33,16 @@ const buildRecordFilter = (query) => {
     }
   }
 
+  if (typeof query.minAmount === 'number' || typeof query.maxAmount === 'number') {
+    filter.amount = {};
+    if (typeof query.minAmount === 'number') {
+      filter.amount.$gte = query.minAmount;
+    }
+    if (typeof query.maxAmount === 'number') {
+      filter.amount.$lte = query.maxAmount;
+    }
+  }
+
   return filter;
 };
 
