@@ -18,6 +18,12 @@ const authWindowMs = Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1
 const authMaxRequests = Number(process.env.AUTH_RATE_LIMIT_MAX_REQUESTS || 20);
 
 const frontendOrigin = process.env.FRONTEND_ORIGIN || 'http://localhost:5173';
+const frontendOrigins = (process.env.FRONTEND_ORIGINS || '')
+	.split(',')
+	.map((origin) => origin.trim())
+	.filter(Boolean);
+
+const allowedOrigins = [frontendOrigin, ...frontendOrigins];
 
 const apiLimiter = rateLimit({
 	windowMs: apiWindowMs,
@@ -43,10 +49,21 @@ const authLimiter = rateLimit({
 
 app.use(express.json());
 app.use(cookieParser());
-app.use(cors({
-	origin: frontendOrigin,
+const corsOptions = {
+	origin: (origin, callback) => {
+		if (!origin) {
+			return callback(null, true);
+		}
+		if (allowedOrigins.includes(origin)) {
+			return callback(null, true);
+		}
+		return callback(new Error('Not allowed by CORS'));
+	},
 	credentials: true,
-}));
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use('/api', apiLimiter);
 app.use('/api/auth', authLimiter);
 
